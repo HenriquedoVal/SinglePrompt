@@ -1,4 +1,4 @@
-Clear previous prompt on command accepted and implements Windows Terminal [shell integration](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration).
+SinglePrompt is a PowerShell module that clears the previous prompt on command acceptance and implements Windows Terminal [shell integration](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration).
 
 ### Installing
 
@@ -16,12 +16,13 @@ Import the module and call the Cmdlet `Install-SinglePrompt` *after* any modific
 Import-Module SinglePrompt && Install-SinglePrompt
 ~~~
 
-Then set how many prompt rows your prompt uses. If you came from [NewShellServer](https://github.com/HenriquedoVal/new_shellserver), set PromptRows to 3:
+If your prompt uses more than 1 line, set how many rows with `Set-SinglePromptOptions -PromptRows <n>`.
+If you came from [NewShellServer](https://github.com/HenriquedoVal/new_shellserver), set PromptRows to 3:
 ~~~PowerShell
 Set-SinglePromptOptions -PromptRows 3
 ~~~
 
-To disable shell integration run:
+To disable shell integration, run:
 ~~~PowerShell
 Set-SinglePromptOptions -UseOSC $false
 ~~~
