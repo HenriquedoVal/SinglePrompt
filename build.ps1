@@ -1,7 +1,7 @@
 param([switch]$pack, [switch]$install)
 
 $project_name = "SinglePrompt"
-$project_version = "0.0.1"
+$project_version = "0.0.2"
 
 
 dotnet build --configuration Release "/p:VersionPrefix=$project_version"
@@ -31,7 +31,7 @@ mkdir $pack_dirs -ErrorAction Ignore > $null
 copy $manifest $pack_dirs
 copy $dll $pack_dirs
 
-Update-ModuleManifest -Path "$pack_dirs\$project_name.psd1" -ModuleVersion $project_version
+Update-ModuleManifest -Path "$pack_dirs\$project_name.psd1" -ModuleVersion $project_version -WhatIf
 
 
 if (-not $install) { exit 0 }
