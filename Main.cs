@@ -219,7 +219,52 @@ public class Install: PSCmdlet
         var types = CommandTypes.Alias | CommandTypes.Function | CommandTypes.Cmdlet;
         Prologue.Prompt = SessionState.InvokeCommand.GetCommand("prompt", types);
 
-        SessionState.InvokeCommand.InvokeScript("Set-Alias prompt Invoke-SinglePromptPrologue");
+        // Has no effect. No idea why.
+        // SessionState.InvokeCommand.InvokeScript("Set-Alias prompt Invoke-SinglePromptPrologue");
+
+#if false  // Too slow, 100ms+
+        using var ps = PowerShell.Create(RunspaceMode.CurrentRunspace);
+        ps.AddCommand("Set-Alias")
+            .AddParameter("Name", "prompt")
+            .AddParameter("Value", "Invoke-SinglePromptPrologue")
+            .Invoke();
+
+#else  // Introduces pwsh version dependency, but takes 25ms
+
+        // Two potential points of failure here:
+        //  - "Internal" property
+        //  - "SetAliasValue" (this specific overload)
+        //  They are defined on `SessionStatePublic.cs` and `SessionStateAliasAPI.cs`.
+        //  Both files were last changed 6 years ago. Now is 2026/03.
+        //  The commit is tagged as version 7.2.0-rc
+
+        var asm = typeof(SessionState).Assembly;
+        var ssi_t = asm.GetType("System.Management.Automation.SessionStateInternal", true);
+
+        var bflags = BindingFlags.NonPublic
+            | BindingFlags.Instance
+            | BindingFlags.GetProperty;
+        var pi = SessionState.GetType().GetProperty(
+                "Internal", bflags, null, ssi_t, new Type[]{}, null);
+        if (pi is null) throw new Exception("could not get prop info");
+
+        var _internal = pi.GetValue(SessionState);
+        if (_internal is null) throw new Exception("could not get Internal");
+
+        bflags |= BindingFlags.InvokeMethod;
+        var args = new object[] {
+            "prompt",
+            "Invoke-SinglePromptPrologue",
+            true,
+            CommandOrigin.Runspace
+        };
+        _internal.GetType().InvokeMember(
+                "SetAliasValue",
+                bflags,
+                null,
+                _internal,
+                args);
+#endif
 
         ReadLine.SetKeyHandler(
                 Key: "Enter",
