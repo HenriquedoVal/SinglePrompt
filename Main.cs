@@ -376,18 +376,33 @@ public class SinglePrompt : PSCmdlet
     // State
     static bool prevInputAccepted = true;
 
-    void SbAppendInputWithColors(ReadOnlyCollection<Token> tokens, string input, ref int cursor)
+    bool IsStringInCursor(string s, string input, int cursor)
     {
-        // No need to handle HereStringExpandable as it would never reach here
+        if (s.Length == 1) return input[cursor] == s[0];
 
-        while (cursor < input.Length && input[cursor] == ' ') {
-            Sb.Append(' ');
+        return input.Substring(cursor, s.Length) == s;
+    }
+
+    void SbDupInputTillDelim(string delim, string input, ref int cursor, string color)
+    {
+        var equal = IsStringInCursor(delim, input, cursor);
+        if (!equal) Sb.Append(color);
+        while (!equal) {
+            if (cursor >= input.Length) throw new Exception(
+                    "End of input and we haven't found token");
+            Sb.Append(input[cursor]);
             cursor++;
+            equal = IsStringInCursor(delim, input, cursor);
         }
+    }
 
+    void SbAppendInputWithColors(ReadOnlyCollection<Token> tokens, string input, ref int cursor, string parentColor)
+    {
         foreach (Token t in tokens) {
             var strtok = t as StringExpandableToken;
             bool nested = strtok is not null && strtok.NestedTokens is not null;
+
+            SbDupInputTillDelim(t.Text, input, ref cursor, parentColor);
 
             var color = ReadLine.GetTokenColor(t);
 
@@ -397,18 +412,14 @@ public class SinglePrompt : PSCmdlet
 
                 Sb.Append($"{color}{quote}");
                 cursor += quote.Length;
-                SbAppendInputWithColors(strtok.NestedTokens, input, ref cursor);
+                SbAppendInputWithColors(strtok.NestedTokens, input, ref cursor, color);
+                SbDupInputTillDelim(quote, input, ref cursor, color);
                 Sb.Append($"{color}{quote}");
                 cursor += quote.Length;
 
             } else {
                 Sb.Append($"{color}{t.Text}");
                 cursor += t.Text.Length;
-            }
-
-            while (cursor < input.Length && input[cursor] == ' ') {
-                Sb.Append(' ');
-                cursor++;
             }
         }
     }
@@ -454,7 +465,7 @@ public class SinglePrompt : PSCmdlet
         }
 
         int cursor = 0;
-        SbAppendInputWithColors(tokens, input, ref cursor);
+        SbAppendInputWithColors(tokens, input, ref cursor, null);
 
         Sb.Append(reset);
 
