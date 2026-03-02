@@ -298,38 +298,32 @@ public class Prologue: PSCmdlet
             string outputEnd = $"\x1b]133;D;{lec}\x07";
             Sb.Append(outputEnd);
             if (Global.Debug) Sb.Append("|D|");
-            Global.hasPendingOutput = false;
 
             string path = SessionState.Path.CurrentLocation.Path;
             string termCwd = $"\x1b]9;9;{path}\x07";
             Sb.Append(termCwd);
             if (Global.Debug) Sb.Append("|P|");
+
             if (Prompt is null) Sb.Append("PS>");
+
+            Global.hasPendingOutput = false;
         }
 
-        if (Prompt is null) {
-            WriteObject(Sb.ToString());
-            Sb.Clear();
-            return;
-        }
+        if (Prompt is null) goto end;
 
-        Collection<PSObject> res = null;
+        // Cmdlets have a bigger string with parameters in its Definition
+        if (Prompt.CommandType == CommandTypes.Cmdlet)
+            throw new Exception("How did you name a Cmdlet as 'prompt'?");
 
         string def = Prompt.Definition;
-        if (Prompt.CommandType == CommandTypes.Alias) {
-            string mod = Prompt.Module.Name;
-            if (!string.IsNullOrEmpty(mod)) {
-                res = SessionState.InvokeCommand.InvokeScript($"{mod}\\{def}");
-            }
-        }
-
-        if (res is null && Prompt.CommandType == CommandTypes.Function) {
-            res = SessionState.InvokeCommand.InvokeScript(def);
-        }
+        var res = SessionState.InvokeCommand.InvokeScript(def);
+        if (res is null || res.Count != 1)
+            throw new Exception("Could not get original prompt");
 
         string originalPrompt = res[0].ImmediateBaseObject as string;
-
         Sb.Append(originalPrompt);
+
+        end:
         WriteObject(Sb.ToString());
         Sb.Clear();
     }
