@@ -2,6 +2,7 @@ SinglePrompt is a PowerShell module that clears the previous prompt on command a
 
 ### Installing
 
+The minimun PowerShell version required is 7.2.0.  
 Upgrade your PSReadLine before running SinglePrompt:
 ~~~PowerShell
 Install-Module PSReadLine -Repository PSGallery -Scope CurrentUser -Force -RequiredVersion 2.4.5
