@@ -1,7 +1,7 @@
 param([switch]$pack, [switch]$install)
 
 $project_name = "SinglePrompt"
-$project_version = "0.0.2"
+$project_version = "0.0.3"
 
 
 dotnet build --configuration Release "/p:VersionPrefix=$project_version"

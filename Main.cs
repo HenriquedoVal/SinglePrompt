@@ -396,6 +396,15 @@ public class SinglePrompt : PSCmdlet
         }
     }
 
+    void SbDupInputTillEndOrSpace(string input, ref int cursor)
+    {
+        while (cursor < input.Length && input[cursor] != ' ') {
+            Sb.Append(input[cursor]);
+            cursor++;
+        }
+
+    }
+
     void SbAppendInputWithColors(ReadOnlyCollection<Token> tokens, string input, ref int cursor, string parentColor)
     {
         foreach (Token t in tokens) {
@@ -407,15 +416,22 @@ public class SinglePrompt : PSCmdlet
             var color = ReadLine.GetTokenColor(t);
 
             if (nested) {
-                string quote = "\"";
-                if (input[cursor] == '`') quote = "`\"";
+                string nestMark = "";
+                if      (input[cursor] == '"') nestMark = "\"";
+                else if (input[cursor] == '`') nestMark = "`\"";
 
-                Sb.Append($"{color}{quote}");
-                cursor += quote.Length;
+                Sb.Append($"{color}{nestMark}");
+                cursor += nestMark.Length;
                 SbAppendInputWithColors(strtok.NestedTokens, input, ref cursor, color);
-                SbDupInputTillDelim(quote, input, ref cursor, color);
-                Sb.Append($"{color}{quote}");
-                cursor += quote.Length;
+
+                if (nestMark.Length > 0) {
+                    SbDupInputTillDelim(nestMark, input, ref cursor, color);
+                    Sb.Append($"{color}{nestMark}");
+                } else {
+                    Sb.Append(color);
+                    SbDupInputTillEndOrSpace(input, ref cursor);
+                }
+                cursor += nestMark.Length;
 
             } else {
                 Sb.Append($"{color}{t.Text}");
